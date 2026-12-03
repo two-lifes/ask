@@ -11,8 +11,8 @@ die() {
 install_ask() {
     [ "$(uname -s)" = Linux ] || die 'Установщик предназначен для Linux.'
     case "$(uname -m)" in
-        x86_64|amd64) arch=amd64; expected='10f4d3174ee4538bb94e7649ef1f59a9bdbf68a45955adc5eee3da350eaf3c73' ;;
-        aarch64|arm64) arch=arm64; expected='584066afbb60bd3f1ee86e960eb027b034946dcd8cf5fe242e07d654012dbd95' ;;
+        x86_64|amd64) arch=amd64; expected='2257e49d6fba3f2c6d6d585eddca85e26e65c0a8827a8f418ecce5f5f7686e07' ;;
+        aarch64|arm64) arch=arm64; expected='3583586969489cf5b528081cbdc1c371d8b197e1f79ea02a69f37203111fde1d' ;;
         *) die 'Поддерживаются только x86-64 и ARM64.' ;;
     esac
     command -v curl >/dev/null 2>&1 || die 'Требуется curl.'
