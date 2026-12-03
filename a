@@ -1,0 +1,47 @@
+#!/bin/sh
+# Entry point for: curl -fsSL https://OWNER.github.io/ask/a | sh
+# Prepare-Pages.ps1 sets the source URL and pins the hashes before publication.
+set -eu
+
+die() {
+    printf 'ask: %s\n' "$*" >&2
+    exit 1
+}
+
+install_ask() {
+    [ "$(uname -s)" = Linux ] || die 'Установщик предназначен для Linux.'
+    case "$(uname -m)" in
+        x86_64|amd64) arch=amd64; expected='10f4d3174ee4538bb94e7649ef1f59a9bdbf68a45955adc5eee3da350eaf3c73' ;;
+        aarch64|arm64) arch=arm64; expected='584066afbb60bd3f1ee86e960eb027b034946dcd8cf5fe242e07d654012dbd95' ;;
+        *) die 'Поддерживаются только x86-64 и ARM64.' ;;
+    esac
+    command -v curl >/dev/null 2>&1 || die 'Требуется curl.'
+    command -v sha256sum >/dev/null 2>&1 || die 'Требуется sha256sum.'
+    case ${HOME-} in /*) ;; *) die 'Требуется абсолютный путь в HOME.' ;; esac
+
+    base='https://two-lifes.github.io/ask'
+    dir="$HOME/.local/bin"
+    target="$dir/ask"
+    [ ! -d "$target" ] || die 'Путь ~/.local/bin/ask уже занят каталогом.'
+    umask 077
+    mkdir -p "$dir"
+    tmp=$(mktemp "$dir/.ask.XXXXXXXX")
+    trap 'rm -f "$tmp"' 0
+    trap 'exit 1' HUP INT TERM
+
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 \
+        --connect-timeout 10 --max-time 120 \
+        --output "$tmp" "$base/ask-linux-$arch" || die 'Не удалось скачать ask. Проверь сеть и адрес.'
+    sum=$(sha256sum < "$tmp") || die 'Не удалось вычислить контрольную сумму.'
+    [ "${sum%% *}" = "$expected" ] || die 'Контрольная сумма не совпала. Установка отменена.'
+    chmod 700 "$tmp"
+    mv -f "$tmp" "$target"
+    trap - 0 HUP INT TERM
+    printf '%s\n' 'Готово. Для повторного запуска введи ~/.local/bin/ask' >&2
+    if ( : </dev/tty ) 2>/dev/null; then
+        exec "$target" </dev/tty
+    fi
+}
+
+# Keep the call last so a truncated installer cannot run a partial function.
+install_ask
